@@ -2,37 +2,75 @@ import requests
 from bs4 import BeautifulSoup
 import pandas as pd
 
-url = "https://books.toscrape.com/"
 
-response = requests.get(url)
+URL = "https://books.toscrape.com/"
 
-soup = BeautifulSoup(response.text, "html.parser")
 
-books = soup.find_all("article", class_="product_pod")
+def fetch_webpage(url):
 
-book_data = []
+    response = requests.get(url)
 
-for book in books:
-    
-    title = book.h3.a["title"]
-    
-    price = book.find("p", class_="price_color").text
-    
-    availability = book.find("p", class_="instock availability").text.strip()
-    
-    rating = book.p["class"][1]
+    if response.status_code == 200:
+        return response.text
 
-    book_data.append({
-        "Title": title,
-        "Price": price,
-        "Availability": availability,
-        "Rating": rating
-    })
+    else:
+        print("Failed to retrieve webpage")
+        return None
 
-df = pd.DataFrame(book_data)
 
-df.to_csv("books.csv", index=False)
+def scrape_books(html_content):
 
-print(df.head())
+    soup = BeautifulSoup(html_content, "html.parser")
 
-print("Scraping Completed!")
+    books = soup.find_all("article", class_="product_pod")
+
+    book_data = []
+
+    for book in books:
+
+        title = book.h3.a["title"]
+
+        price = book.find(
+            "p",
+            class_="price_color"
+        ).text
+
+        availability = book.find(
+            "p",
+            class_="instock availability"
+        ).text.strip()
+
+        rating = book.p["class"][1]
+
+        book_data.append({
+            "Title": title,
+            "Price": price,
+            "Availability": availability,
+            "Rating": rating
+        })
+
+    return pd.DataFrame(book_data)
+
+
+def save_dataset(dataframe):
+
+    dataframe.to_csv("data/books.csv", index=False)
+
+    print("Dataset saved successfully!")
+
+
+def main():
+
+    html_content = fetch_webpage(URL)
+
+    if html_content:
+
+        dataframe = scrape_books(html_content)
+
+        save_dataset(dataframe)
+
+        print(dataframe.head())
+
+
+if __name__ == "__main__":
+    main()
